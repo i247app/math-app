@@ -3,15 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:numi/core/extension/localization_extension.dart';
 import 'package:numi/core/localization/app_keys.dart';
 import 'package:numi/features/games/controllers/star_game_progress.dart';
+import 'package:numi/features/games/data/star_game_api.dart';
 import 'package:numi/features/games/models/star_game.dart';
 import 'package:numi/features/games/screens/star_game_screen.dart';
 import 'package:numi/features/games/widgets/star_game_art.dart';
 import 'package:numi/features/games/widgets/star_game_controls.dart';
 
 class StarGameMapScreen extends StatefulWidget {
-  const StarGameMapScreen({super.key, required this.progress});
+  const StarGameMapScreen({super.key, required this.progress, this.api});
 
   final StarGameProgress progress;
+  final StarGameApi? api;
 
   @override
   State<StarGameMapScreen> createState() => _StarGameMapScreenState();
@@ -28,8 +30,11 @@ class _StarGameMapScreenState extends State<StarGameMapScreen> {
     try {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              StarGameScreen(initialLevel: level, progress: _progress),
+          builder: (_) => StarGameScreen(
+            initialLevel: level,
+            progress: _progress,
+            api: widget.api,
+          ),
         ),
       );
     } finally {

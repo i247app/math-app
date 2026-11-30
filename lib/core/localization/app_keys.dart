@@ -596,6 +596,10 @@ class AppKeys {
   static const gamesPitch = 'games_pitch';
   static const gamesMap = 'games_map';
   static const gamesStart = 'games_start';
+  static const gamesLoadingRound = 'games_loading_round';
+  static const gamesLoadFailed = 'games_load_failed';
+  static const gamesSubmittingRound = 'games_submitting_round';
+  static const gamesSubmitFailed = 'games_submit_failed';
   static const gamesLevel = 'games_level';
   static const gamesUnlocked = 'games_unlocked';
   static const gamesLocked = 'games_locked';
@@ -614,6 +618,7 @@ class AppKeys {
   static const gamesReady = 'games_ready';
   static const gamesAnswerBlank = 'games_answer_blank';
   static const gamesCorrect = 'games_correct';
+  static const gamesIncorrect = 'games_incorrect';
   static const gamesCorrectAnswer = 'games_correct_answer';
   static const gamesPause = 'games_pause';
   static const gamesPaused = 'games_paused';

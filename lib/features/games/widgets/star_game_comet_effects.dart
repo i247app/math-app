@@ -7,7 +7,7 @@ class StarGameCometEffects extends StatelessWidget {
   const StarGameCometEffects({
     super.key,
     required this.elapsed,
-    required this.number,
+    required this.label,
     required this.answer,
     required this.slot,
     required this.star,
@@ -20,7 +20,7 @@ class StarGameCometEffects extends StatelessWidget {
   static const lightAt = 485.0;
 
   final double elapsed;
-  final int number;
+  final String label;
   final Offset answer;
   final Offset slot;
   final Offset star;
@@ -65,7 +65,7 @@ class StarGameCometEffects extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      '$number',
+                      label,
                       style: const TextStyle(
                         color: Color(0xFFFFF2BA),
                         fontFamily: starGameNumberFont,

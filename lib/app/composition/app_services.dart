@@ -89,7 +89,7 @@ class AppServices {
       examShakeService:
           examShakeService ?? AIShakeService(networkClient: client),
       dashboardTabFactory:
-          dashboardTabFactory ?? const AppDashboardTabFactory(),
+          dashboardTabFactory ?? AppDashboardTabFactory(networkClient: client),
       dashboardNavigator: dashboardNavigator,
       classroomExerciseNavigator: classroomExerciseNavigator,
       passcodeNavigator: passcodeNavigator,

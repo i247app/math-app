@@ -5,6 +5,7 @@ import 'package:numi/core/extension/localization_extension.dart';
 import 'package:numi/core/localization/app_keys.dart';
 import 'package:numi/core/theme/app_theme_colors.dart';
 import 'package:numi/features/games/controllers/star_game_progress.dart';
+import 'package:numi/features/games/data/star_game_api.dart';
 import 'package:numi/features/games/screens/star_game_map_screen.dart';
 import 'package:numi/features/games/widgets/star_game_entry_card.dart';
 import 'package:numi/shared/layouts/page_header.dart';
@@ -14,11 +15,13 @@ class StarGameTab extends StatefulWidget {
     super.key,
     required this.bottomPadding,
     this.storageKey,
+    this.api,
     this.isActive = true,
   });
 
   final double bottomPadding;
   final String? storageKey;
+  final StarGameApi? api;
   final bool isActive;
 
   @override
@@ -38,7 +41,8 @@ class _StarGameTabState extends State<StarGameTab> {
     try {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (_) => StarGameMapScreen(progress: progress),
+          builder: (_) =>
+              StarGameMapScreen(progress: progress, api: widget.api),
         ),
       );
     } finally {

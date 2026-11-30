@@ -17,6 +17,8 @@ enum StarGameLevel {
   final int maxAnswer;
 
   int get number => index + 1;
+  int get apiGrade => index < 3 ? 4 : 5;
+  int get apiLevel => index % 3 + 1;
   StarGameLevel? get next => number < values.length ? values[number] : null;
 }
 
@@ -64,14 +66,24 @@ class StarGameRecord {
 
 class StarGameQuestion {
   const StarGameQuestion({
-    required this.expression,
-    required this.answer,
-    required this.choices,
+    required this.text,
+    required this.options,
+    this.correctOptionId,
   });
 
-  final String expression;
-  final int answer;
-  final List<int> choices;
+  final String text;
+  final List<StarGameOption> options;
+  final String? correctOptionId;
+
+  StarGameOption? get correctOption =>
+      options.where((option) => option.id == correctOptionId).firstOrNull;
+}
+
+class StarGameOption {
+  const StarGameOption({required this.id, required this.text});
+
+  final String id;
+  final String text;
 }
 
 List<StarGameQuestion> buildStarGameQuestions(
@@ -102,9 +114,12 @@ List<StarGameQuestion> buildStarGameQuestions(
   return [
     for (final (expression, answer) in selected)
       StarGameQuestion(
-        expression: expression,
-        answer: answer,
-        choices: _choices(answer, level.maxAnswer, rng),
+        text: '$expression = ?',
+        correctOptionId: '$answer',
+        options: List.unmodifiable([
+          for (final value in _choices(answer, level.maxAnswer, rng))
+            StarGameOption(id: '$value', text: '$value'),
+        ]),
       ),
   ];
 }

@@ -14,6 +14,7 @@ class StarGameRound extends ChangeNotifier {
   final ValueChanged<StarGameRecord> onFinish;
   final clock = ValueNotifier(Duration.zero);
   final _stopwatch = Stopwatch();
+  final _optionIds = <String>[];
 
   Timer? _phaseTimer;
   Timer? _clockTimer;
@@ -22,28 +23,39 @@ class StarGameRound extends ChangeNotifier {
   int countdown = 3;
   int index = 0;
   int correct = 0;
-  int? selected;
+  String? selectedOptionId;
   int _correctStreak = 0;
   bool _reduceFeedbackMotion = false;
 
   StarGameQuestion get question => questions[index];
+  List<String> get submittedOptionIds => List.unmodifiable(_optionIds);
   bool get streakCelebration => _correctStreak > 0 && _correctStreak % 3 == 0;
   bool get perfectRound => correct == questions.length;
 
   Duration get feedbackDuration {
-    if (selected != question.answer) return const Duration(milliseconds: 1100);
+    if (question.correctOptionId == null) {
+      return const Duration(milliseconds: 350);
+    }
+    if (selectedOptionId != question.correctOptionId) {
+      return const Duration(milliseconds: 1100);
+    }
     if (_reduceFeedbackMotion) return const Duration(milliseconds: 550);
     if (perfectRound) return const Duration(milliseconds: 1040);
     if (streakCelebration) return const Duration(milliseconds: 910);
     return const Duration(milliseconds: 670);
   }
 
-  bool answer(int choice, {bool reduceMotion = false}) {
-    if (paused || phase != StarGamePhase.question) return false;
+  bool answer(String optionId, {bool reduceMotion = false}) {
+    if (paused ||
+        phase != StarGamePhase.question ||
+        !question.options.any((option) => option.id == optionId)) {
+      return false;
+    }
     _stopClock();
-    selected = choice;
+    selectedOptionId = optionId;
+    _optionIds.add(optionId);
     _reduceFeedbackMotion = reduceMotion;
-    if (choice == question.answer) {
+    if (optionId == question.correctOptionId) {
       correct++;
       _correctStreak++;
     } else {
@@ -99,7 +111,7 @@ class StarGameRound extends ChangeNotifier {
         onFinish(StarGameRecord(correct: correct, elapsed: _stopwatch.elapsed));
       } else {
         index++;
-        selected = null;
+        selectedOptionId = null;
         phase = StarGamePhase.question;
         _startClock();
       }

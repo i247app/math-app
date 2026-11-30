@@ -22,17 +22,18 @@ void main() {
       for (var run = 0; run < 12; run++) {
         final questions = buildStarGameQuestions(level, random: random);
         expect(
-          questions.map((question) => question.expression).toSet(),
+          questions.map((question) => question.text).toSet(),
           hasLength(10),
         );
         for (final question in questions) {
-          expect(question.answer, _evaluate(question.expression));
-          expect(question.choices.toSet(), hasLength(4));
-          expect(question.choices, contains(question.answer));
-          expect(
-            question.choices,
-            everyElement(inInclusiveRange(0, level.maxAnswer)),
+          final choices = question.options.map(
+            (option) => int.parse(option.text),
           );
+          final answer = int.parse(question.correctOption!.text);
+          expect(answer, _evaluate(question.text.split(' =').first));
+          expect(choices.toSet(), hasLength(4));
+          expect(choices, contains(answer));
+          expect(choices, everyElement(inInclusiveRange(0, level.maxAnswer)));
         }
       }
     }
@@ -209,8 +210,10 @@ void main() {
       ]) {
         final question = practice.question;
         final choice = right
-            ? question.answer
-            : question.choices.firstWhere((value) => value != question.answer);
+            ? question.correctOptionId!
+            : question.options
+                  .firstWhere((option) => option.id != question.correctOptionId)
+                  .id;
         expect(practice.answer(choice, reduceMotion: true), isTrue);
         expect(practice.streakCelebration, streak);
         if (right) {
@@ -228,11 +231,11 @@ void main() {
       addTearDown(perfect.dispose);
       await tester.pump(const Duration(seconds: 3));
       for (var i = 0; i < questions.length - 1; i++) {
-        expect(perfect.answer(perfect.question.answer), isTrue);
+        expect(perfect.answer(perfect.question.correctOptionId!), isTrue);
         expect(perfect.streakCelebration, (i + 1) % 3 == 0);
         await tester.pump(perfect.feedbackDuration);
       }
-      expect(perfect.answer(perfect.question.answer), isTrue);
+      expect(perfect.answer(perfect.question.correctOptionId!), isTrue);
       expect(perfect.perfectRound, isTrue);
       await tester.pump(const Duration(milliseconds: 950));
       expect(perfect.phase, StarGamePhase.feedback);

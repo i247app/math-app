@@ -8,9 +8,12 @@ import 'package:numi/features/games/models/star_game.dart';
 import 'package:numi/features/games/widgets/star_game_answer_gem.dart';
 import 'package:numi/features/games/widgets/star_game_art.dart';
 import 'package:numi/features/games/widgets/star_game_comet_effects.dart';
+import 'package:numi/features/games/widgets/star_game_detailed_question.dart';
 
 const _answerGap = 8.0;
 const _answerStagger = 10.0;
+final _shortEquation = RegExp(r'^([\d(),.+\-−×÷*/ ]{1,22}=)\s*\??$');
+final _shortNumber = RegExp(r'^[-−+]?\d{1,4}$|^[-−+]?\d[,. ]\d{3}$');
 
 class StarGamePlayView extends StatelessWidget {
   const StarGamePlayView({
@@ -26,40 +29,66 @@ class StarGamePlayView extends StatelessWidget {
   final StarGameRound round;
   final double height;
   final VoidCallback onPause;
-  final ValueChanged<int> onAnswer;
+  final ValueChanged<String> onAnswer;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: math.max(height, 406),
-    child: Column(
+  Widget build(BuildContext context) {
+    final question = round.question;
+    final header = Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _Clock(clock: round.clock),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              icon: const Icon(Icons.pause_rounded),
-              tooltip: context.getText(AppKeys.gamesPause),
-              onPressed: onPause,
-              style: IconButton.styleFrom(
-                backgroundColor: starGameInk.withValues(alpha: .82),
-                foregroundColor: Colors.white,
-                minimumSize: const Size.square(48),
-              ),
-            ),
-          ],
-        ),
         Expanded(
-          child: _PlayScene(level: level, round: round, onAnswer: onAnswer),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _Clock(clock: round.clock),
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton.filled(
+          icon: const Icon(Icons.pause_rounded),
+          tooltip: context.getText(AppKeys.gamesPause),
+          onPressed: onPause,
+          style: IconButton.styleFrom(
+            backgroundColor: starGameInk.withValues(alpha: .82),
+            foregroundColor: Colors.white,
+            minimumSize: const Size.square(48),
+          ),
         ),
       ],
-    ),
-  );
+    );
+    final equation = _shortEquation.firstMatch(question.text)?.group(1);
+    final compact =
+        equation != null &&
+        question.options.every((option) => _shortNumber.hasMatch(option.text));
+    if (round.phase != StarGamePhase.countdown && !compact) {
+      return Column(
+        children: [
+          header,
+          StarGameDetailedQuestion(
+            level: level,
+            round: round,
+            constellationHeight: (height * .14).clamp(48.0, 96.0),
+            onAnswer: onAnswer,
+          ),
+        ],
+      );
+    }
+    return SizedBox(
+      height: math.max(height, 406),
+      child: Column(
+        children: [
+          header,
+          Expanded(
+            child: _PlayScene(
+              level: level,
+              round: round,
+              equation: equation ?? '',
+              onAnswer: onAnswer,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Clock extends StatelessWidget {
@@ -111,25 +140,29 @@ class _PlayScene extends StatelessWidget {
   const _PlayScene({
     required this.level,
     required this.round,
+    required this.equation,
     required this.onAnswer,
   });
 
   final StarGameLevel level;
   final StarGameRound round;
-  final ValueChanged<int> onAnswer;
+  final String equation;
+  final ValueChanged<String> onAnswer;
 
   @override
   Widget build(BuildContext context) {
     final countdown = round.phase == StarGamePhase.countdown;
     final feedback = round.phase == StarGamePhase.feedback;
     final question = round.question;
-    final correct = feedback && round.selected == question.answer;
+    final answer = question.correctOption;
+    final selected = round.selectedOptionId;
+    final correct = feedback && answer != null && selected == answer.id;
     final animated = correct && !MediaQuery.disableAnimationsOf(context);
     final duration = animated ? round.feedbackDuration : Duration.zero;
     final streak = animated && round.streakCelebration;
     final perfect = animated && round.perfectRound;
     final accent = starGameAccent(level);
-    final expression = '${question.expression} =';
+    final wideSlot = question.options.any((option) => option.text.length >= 3);
     final equationStyle = DefaultTextStyle.of(context).style.copyWith(
       color: Colors.white,
       fontFamily: starGameNumberFont,
@@ -150,9 +183,11 @@ class _PlayScene extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
-        final slotWidth = (width * .20).clamp(50.0, 72.0);
+        final slotWidth = wideSlot
+            ? (width * .33).clamp(74.0, 128.0)
+            : (width * .20).clamp(50.0, 72.0);
         final textPainter = TextPainter(
-          text: TextSpan(text: expression, style: equationStyle),
+          text: TextSpan(text: equation, style: equationStyle),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
           maxLines: 1,
@@ -182,7 +217,7 @@ class _PlayScene extends StatelessWidget {
         final starCenters = _scatterAnswers(
           answerArea.deflate(starSize / 2),
           starSize,
-          Object.hash(round.index, question.expression),
+          Object.hash(round.index, question.text),
         );
         final constellation = Rect.fromLTWH(
           0,
@@ -264,7 +299,7 @@ class _PlayScene extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          expression,
+                          equation,
                           key: const ValueKey('star-game-equation'),
                           style: equationStyle,
                         ),
@@ -277,7 +312,13 @@ class _PlayScene extends StatelessWidget {
                     width: slotWidth,
                     height: 58,
                     child: _AnswerSlot(
-                      value: reveal ? question.answer : null,
+                      value: reveal
+                          ? answer?.text ??
+                                question.options
+                                    .where((option) => option.id == selected)
+                                    .firstOrNull
+                                    ?.text
+                          : null,
                       accent: accent,
                     ),
                   ),
@@ -286,48 +327,43 @@ class _PlayScene extends StatelessWidget {
                     left: 0,
                     right: 0,
                     height: 31,
-                    child: reveal
-                        ? _Feedback(correct: correct, answer: question.answer)
+                    child: reveal && answer != null
+                        ? _Feedback(correct: correct, answer: answer.text)
                         : const SizedBox.shrink(),
                   ),
-                  for (var i = 0; i < question.choices.length; i++)
+                  for (final (i, option) in question.options.indexed)
                     Positioned(
                       left: starCenters[i].dx - starSize / 2,
                       top: starCenters[i].dy - starSize / 2,
                       width: starSize,
                       height: starSize,
                       child: Transform.scale(
-                        scale: animated && question.choices[i] == round.selected
+                        scale: animated && option.id == selected
                             ? StarGameCometEffects.pressScale(elapsed)
                             : 1,
                         transformHitTests: false,
                         child: _AnswerStar(
-                          value: question.choices[i],
-                          charge:
-                              animated && question.choices[i] == round.selected
+                          option: option,
+                          charge: animated && option.id == selected
                               ? charge
                               : 0,
-                          correct:
-                              reveal && question.choices[i] == question.answer,
+                          correct: reveal && option.id == answer?.id,
                           wrong:
                               feedback &&
+                              answer != null &&
                               !correct &&
-                              question.choices[i] == round.selected,
-                          flying:
-                              inFlight && question.choices[i] == round.selected,
+                              option.id == selected,
+                          flying: inFlight && option.id == selected,
                           onTap: feedback ? null : onAnswer,
                         ),
                       ),
                     ),
-                  if (nextStar != null)
+                  if (nextStar != null && answer != null)
                     Positioned.fill(
                       child: StarGameCometEffects(
                         elapsed: elapsed,
-                        number: question.answer,
-                        answer:
-                            starCenters[question.choices.indexOf(
-                              question.answer,
-                            )],
+                        label: answer.text,
+                        answer: starCenters[question.options.indexOf(answer)],
                         slot: slot,
                         star: nextStar,
                         streak: streak,
@@ -408,7 +444,7 @@ List<Offset> _scatterAnswers(Rect bounds, double size, int seed) {
 class _AnswerSlot extends StatelessWidget {
   const _AnswerSlot({required this.value, required this.accent});
 
-  final int? value;
+  final String? value;
   final Color accent;
 
   @override
@@ -458,7 +494,7 @@ class _Feedback extends StatelessWidget {
   const _Feedback({required this.correct, required this.answer});
 
   final bool correct;
-  final int answer;
+  final String answer;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -494,7 +530,7 @@ class _Feedback extends StatelessWidget {
 
 class _AnswerStar extends StatelessWidget {
   const _AnswerStar({
-    required this.value,
+    required this.option,
     required this.charge,
     required this.correct,
     required this.wrong,
@@ -502,12 +538,12 @@ class _AnswerStar extends StatelessWidget {
     required this.onTap,
   });
 
-  final int value;
+  final StarGameOption option;
   final double charge;
   final bool correct;
   final bool wrong;
   final bool flying;
-  final ValueChanged<int>? onTap;
+  final ValueChanged<String>? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -519,9 +555,9 @@ class _AnswerStar extends StatelessWidget {
     final button = Material(
       type: MaterialType.transparency,
       child: InkWell(
-        key: ValueKey('star-game-answer-$value'),
+        key: ValueKey('star-game-answer-${option.id}'),
         customBorder: const CircleBorder(),
-        onTap: onTap == null ? null : () => onTap!(value),
+        onTap: onTap == null ? null : () => onTap!(option.id),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final size = constraints.maxWidth;
@@ -536,13 +572,13 @@ class _AnswerStar extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: size * .64,
+                  width: size * (option.text.length >= 3 ? .82 : .64),
                   child: Opacity(
                     opacity: flying ? 0 : 1,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        '$value',
+                        option.text,
                         style: const TextStyle(
                           color: Colors.white,
                           fontFamily: starGameNumberFont,

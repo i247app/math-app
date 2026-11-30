@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:numi/features/dashboard/models/dashboard_tab_id.dart';
 import 'package:numi/core/extension/localization_extension.dart';
 import 'package:numi/core/localization/app_keys.dart';
+import 'package:numi/core/network/network_client.dart';
 import 'package:numi/core/theme/app_theme_colors.dart';
 import 'package:numi/features/classroom/controllers/classroom_cubit.dart';
 import 'package:numi/features/classroom/screens/teacher_class_detail_screen.dart';
@@ -15,6 +16,7 @@ import 'package:numi/features/classroom/screens/teacher_classroom_tab.dart';
 import 'package:numi/features/dashboard/navigation/dashboard_tab_factory.dart';
 import 'package:numi/features/dashboard/models/dashboard_tab_args.dart';
 import 'package:numi/features/games/screens/star_game_tab.dart';
+import 'package:numi/features/games/data/star_game_api.dart';
 import 'package:numi/features/home/screens/parent/parent_home_tab.dart';
 import 'package:numi/features/home/screens/student/student_home_tab.dart';
 import 'package:numi/features/home/screens/teacher/teacher_home_tab.dart';
@@ -39,7 +41,9 @@ import 'package:numi/features/welcome/screens/welcome_assessment_intro_screen.da
 import 'package:numi/shared/layouts/page_header.dart';
 
 class AppDashboardTabFactory implements DashboardTabFactory {
-  const AppDashboardTabFactory();
+  const AppDashboardTabFactory({this._networkClient});
+
+  final NetworkClient? _networkClient;
 
   @override
   Widget buildTab({
@@ -159,6 +163,12 @@ class AppDashboardTabFactory implements DashboardTabFactory {
     return StarGameTab(
       key: ValueKey(storageKey),
       storageKey: storageKey,
+      api: profileId != null && profileId > 0
+          ? StarGameApi(
+              profileId: profileId,
+              client: _networkClient ?? NetworkClient.shared,
+            )
+          : null,
       isActive: args.isActive,
       bottomPadding: args.presentation.bottomPadding,
     );
