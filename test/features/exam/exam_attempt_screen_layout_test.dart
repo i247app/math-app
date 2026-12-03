@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:numi/core/localization/app_language.dart';
 import 'package:numi/core/localization/lingo_provider.dart';
 import 'package:numi/core/localization/lingo_scope.dart';
 import 'package:numi/features/exam/models/exam.dart';
@@ -103,9 +104,10 @@ void main() {
         reason: question.questionText,
       );
       expect(find.byType(AssessmentAnswerButton), findsNWidgets(4));
-      expect(find.byType(AssessmentBottomBar), findsOneWidget);
+      final bottomBar = find.byType(AssessmentBottomBar);
+      expect(tester.getBottomLeft(bottomBar).dy, 640);
       final actionLabels = find.descendant(
-        of: find.byType(AssessmentBottomBar),
+        of: bottomBar,
         matching: find.byType(Text),
       );
       for (final label in actionLabels.evaluate()) {
@@ -174,7 +176,10 @@ void main() {
             .first,
       );
       expect(scrollable.position.maxScrollExtent, 0, reason: '$size');
-      expect(find.byType(AssessmentBottomBar), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.byType(AssessmentBottomBar)).dy,
+        size.height,
+      );
       expect(tester.takeException(), isNull, reason: '$size');
     }
   });
@@ -214,10 +219,7 @@ void main() {
           .first,
     );
     expect(scrollable.position.maxScrollExtent, 0);
-    expect(
-      800 - tester.getBottomLeft(find.byType(AssessmentBottomBar)).dy,
-      lessThanOrEqualTo(32),
-    );
+    expect(tester.getBottomLeft(find.byType(AssessmentBottomBar)).dy, 800);
     expect(tester.takeException(), isNull);
   });
 
@@ -248,15 +250,32 @@ void main() {
       ],
     );
 
-    final scrollable = tester.state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byKey(const ValueKey('question-content')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    final scrollableFinder = find
+        .descendant(
+          of: find.byKey(const ValueKey('question-content')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final scrollable = tester.state<ScrollableState>(scrollableFinder);
     expect(scrollable.position.maxScrollExtent, greaterThan(0));
+    final actions = find.byType(AssessmentBottomActionButton);
+    expect(actions.hitTestable(), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.byType(AssessmentBottomBar),
+      200,
+      scrollable: scrollableFinder,
+    );
+    await tester.pumpAndSettle();
+
+    expect(actions.hitTestable(), findsNWidgets(2));
+    expect(tester.getBottomLeft(find.byType(AssessmentBottomBar)).dy, 640);
+    expect(
+      tester.getTopLeft(actions.first).dy,
+      greaterThan(
+        tester.getBottomLeft(find.byType(AssessmentAnswerButton).last).dy,
+      ),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -389,6 +408,10 @@ void main() {
   ) async {
     await _pumpAssessment(
       tester,
+      viewportSize: const Size(414, 896),
+      topInset: 47,
+      bottomInset: 34,
+      showQuestionNavigation: false,
       initialGrade: 5,
       examType: examTypeAssessment,
       questions: [
@@ -429,6 +452,15 @@ void main() {
       find.descendant(of: first, matching: find.text('A')),
       findsOneWidget,
     );
+    final tile = tester.widget<Material>(
+      find.descendant(of: first, matching: find.byType(Material)),
+    );
+    final tileContent = tester.widget<AnimatedContainer>(
+      find.descendant(of: first, matching: find.byType(AnimatedContainer)),
+    );
+    final tileDecoration = tileContent.decoration! as BoxDecoration;
+    expect(tile.color, AppThemeColors.light.elevatedSurface);
+    expect(tileDecoration.boxShadow ?? const <BoxShadow>[], isEmpty);
     await tester.tap(second);
     await tester.pump();
     expect(tester.widget<AssessmentImageChoiceCard>(card).selectedOptionIds, {
@@ -436,6 +468,7 @@ void main() {
     });
     final next = find.widgetWithText(AssessmentBottomActionButton, 'TIẾP TỤC');
     expect(tester.widget<AssessmentBottomActionButton>(next).onTap, isNotNull);
+    expect(tester.getBottomLeft(next).dy, 896 - 34 - 10);
     expect(tester.takeException(), isNull);
   });
 
@@ -901,7 +934,7 @@ void main() {
     expect(previousButton.background, AppColors.red700);
     for (final element in actionButtons.evaluate()) {
       final button = find.byWidget(element.widget);
-      expect(tester.getBottomLeft(button).dy, lessThanOrEqualTo(844 - 48));
+      expect(tester.getBottomLeft(button).dy, 844 - systemBottomInset - 10);
     }
     expect(tester.takeException(), isNull);
   });
@@ -964,6 +997,27 @@ void main() {
       );
     },
   );
+
+  testWidgets('practice header follows the app language', (tester) async {
+    await _pumpAssessment(tester, examType: examTypePractice);
+
+    final header = find.byType(AssessmentHeader);
+    expect(
+      find.descendant(of: header, matching: find.text('Luyện tập')),
+      findsOneWidget,
+    );
+
+    final lingo = LingoScope.read(tester.element(header));
+    final originalLanguage = AppLanguageState.current;
+    addTearDown(() => AppLanguageState.current = originalLanguage);
+    await lingo.setLanguage(AppLanguage.en);
+    await tester.pump();
+
+    expect(
+      find.descendant(of: header, matching: find.text('Practice')),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('practice shows retry feedback until the correct answer', (
     tester,

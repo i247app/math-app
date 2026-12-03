@@ -905,6 +905,18 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen>
                     .toDouble()
               : AssessmentAnswerGrid.denseRowMinHeight;
 
+          final header = AssessmentHeader(
+            onClose: _exitController.requestExit,
+            titleKey: _controller.isPractice
+                ? AppKeys.practiceHeaderTitle
+                : AppKeys.assessmentHeaderTitle,
+            audioEnabled: (_controller.isAssessment || _controller.isGrade)
+                ? _autoReadEnabled ?? true
+                : null,
+            onToggleAudio: _autoReadEnabled == null
+                ? null
+                : _toggleQuestionAudio,
+          );
           final screen = Scaffold(
             backgroundColor: colors.surface,
             body: SafeArea(
@@ -920,17 +932,7 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen>
                         ? Column(
                             key: const ValueKey('question-error-layout'),
                             children: [
-                              AssessmentHeader(
-                                onClose: _exitController.requestExit,
-                                audioEnabled:
-                                    (_controller.isAssessment ||
-                                        _controller.isGrade)
-                                    ? _autoReadEnabled ?? true
-                                    : null,
-                                onToggleAudio: _autoReadEnabled == null
-                                    ? null
-                                    : _toggleQuestionAudio,
-                              ),
+                              header,
                               Expanded(
                                 child: AssessmentErrorState(
                                   key: const ValueKey('question-error'),
@@ -969,19 +971,7 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen>
                                 key: const ValueKey('question-content'),
                                 physics: const BouncingScrollPhysics(),
                                 slivers: [
-                                  SliverToBoxAdapter(
-                                    child: AssessmentHeader(
-                                      onClose: _exitController.requestExit,
-                                      audioEnabled:
-                                          (_controller.isAssessment ||
-                                              _controller.isGrade)
-                                          ? _autoReadEnabled ?? true
-                                          : null,
-                                      onToggleAudio: _autoReadEnabled == null
-                                          ? null
-                                          : _toggleQuestionAudio,
-                                    ),
-                                  ),
+                                  SliverToBoxAdapter(child: header),
                                   SliverPadding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 14,
@@ -1133,30 +1123,34 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen>
                                       ),
                                     )
                                   else
-                                    SliverToBoxAdapter(
+                                    SliverFillRemaining(
+                                      hasScrollBody: false,
                                       child: Padding(
                                         padding: const EdgeInsets.only(top: 8),
-                                        child: AssessmentBottomBar(
-                                          bottomInset: bottomInset,
-                                          canGoBack:
-                                              _controller.questionIndex > 0,
-                                          allQuestionsAnswered:
-                                              _controller
-                                                  .allQuestionsAnswered &&
-                                              !_controller.isAssessment &&
-                                              !_controller.isGrade,
-                                          canContinue:
-                                              (!_controller.isAssessment &&
-                                                  !_controller.isPractice &&
-                                                  !_controller.isGrade) ||
-                                              _controller.canContinue,
-                                          isSubmitting: isSubmittingExam,
-                                          isTransitioning: isTransitioningSet,
-                                          alwaysShowExit:
-                                              _controller.isAssessment,
-                                          onBack: goToPreviousQuestion,
-                                          onExit: _exitController.requestExit,
-                                          onContinue: handleContinue,
+                                        child: Align(
+                                          alignment: Alignment.bottomCenter,
+                                          child: AssessmentBottomBar(
+                                            bottomInset: bottomInset,
+                                            canGoBack:
+                                                _controller.questionIndex > 0,
+                                            allQuestionsAnswered:
+                                                _controller
+                                                    .allQuestionsAnswered &&
+                                                !_controller.isAssessment &&
+                                                !_controller.isGrade,
+                                            canContinue:
+                                                (!_controller.isAssessment &&
+                                                    !_controller.isPractice &&
+                                                    !_controller.isGrade) ||
+                                                _controller.canContinue,
+                                            isSubmitting: isSubmittingExam,
+                                            isTransitioning: isTransitioningSet,
+                                            alwaysShowExit:
+                                                _controller.isAssessment,
+                                            onBack: goToPreviousQuestion,
+                                            onExit: _exitController.requestExit,
+                                            onContinue: handleContinue,
+                                          ),
                                         ),
                                       ),
                                     ),

@@ -11,11 +11,13 @@ class AssessmentHeader extends StatelessWidget {
   const AssessmentHeader({
     super.key,
     required this.onClose,
+    this.titleKey = AppKeys.assessmentHeaderTitle,
     this.audioEnabled,
     this.onToggleAudio,
   });
 
   final VoidCallback onClose;
+  final String titleKey;
   final bool? audioEnabled;
   final VoidCallback? onToggleAudio;
 
@@ -43,7 +45,7 @@ class AssessmentHeader extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 56),
             child: Text(
-              context.getText(AppKeys.assessmentHeaderTitle),
+              context.getText(titleKey),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

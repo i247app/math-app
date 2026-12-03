@@ -21,7 +21,7 @@ class AssessmentBottomBar extends StatelessWidget {
     required this.onExit,
     required this.onContinue,
   });
-  static const double contentHeight = 84;
+  static const double contentHeight = 70;
 
   final double bottomInset;
   final bool canGoBack;
@@ -41,7 +41,7 @@ class AssessmentBottomBar extends StatelessWidget {
     final showExit = alwaysShowExit || !canGoBack;
     return Container(
       height: contentHeight + bottomInset,
-      padding: EdgeInsets.fromLTRB(14, 12, 14, 24 + bottomInset),
+      padding: EdgeInsets.fromLTRB(14, 12, 14, 10 + bottomInset),
       color: colors.surface,
       child: Row(
         spacing: MediaQuery.sizeOf(context).width < 380 ? 16 : 48,

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:numi/core/theme/app_shadows.dart';
 import 'package:numi/core/theme/app_theme_colors.dart';
 import 'package:numi/features/exam/data/exam_image_cache.dart';
 import 'package:numi/features/exam/models/exam.dart';
@@ -112,7 +111,6 @@ class AssessmentImageChoiceCard extends StatelessWidget {
                             : colors.border.withValues(alpha: 0.25),
                         width: 2,
                       ),
-                      boxShadow: AppShadows.card(colors),
                     ),
                     child: Column(
                       children: [
